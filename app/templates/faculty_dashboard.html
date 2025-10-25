@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Faculty Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div class="container mt-5">
+    <h2>Welcome, {{ user.name }}</h2>
+    <p>Role: Faculty</p>
+    <hr>
+    <h4>Upload Answer Script & Mark Attendance</h4>
+    <form method="POST" action="{{ url_for('faculty.upload') }}" enctype="multipart/form-data" class="mb-4">
+        <div class="mb-3">
+            <label for="answer_script" class="form-label">Select File</label>
+            <input type="file" class="form-control" id="answer_script" name="answer_script" required>
+        </div>
+        <div class="row mb-3">
+            <div class="col">
+                <label for="student_id" class="form-label">Student</label>
+                <select class="form-select" id="student_id" name="student_id">
+                    <option value="">Select Student</option>
+                    {% for student in students %}
+                        <option value="{{ student.id }}">{{ student.name }} ({{ student.roll_number }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col">
+                <label for="subject_id" class="form-label">Subject</label>
+                <select class="form-select" id="subject_id" name="subject_id">
+                    <option value="">Select Subject</option>
+                    {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col">
+                <label class="form-label">Present</label>
+                <input type="checkbox" class="form-check-input" id="present" name="present">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Upload & Mark Attendance</button>
+    </form>
+    <hr>
+    <h4>Enter Marks & Remarks (with Auto-Eval)</h4>
+    <form method="POST" action="{{ url_for('faculty.evaluate') }}" class="mb-4">
+        <div class="row mb-3">
+            <div class="col">
+                <label for="student_id" class="form-label">Student</label>
+                <select class="form-select" id="student_id" name="student_id" required>
+                    <option value="">Select Student</option>
+                    {% for student in students %}
+                        <option value="{{ student.id }}">{{ student.name }} ({{ student.roll_number }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col">
+                <label for="subject_id" class="form-label">Subject</label>
+                <select class="form-select" id="subject_id" name="subject_id" required>
+                    <option value="">Select Subject</option>
+                    {% for subject in subjects %}
+                        <option value="{{ subject.id }}">{{ subject.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col">
+                <label for="marks_obtained" class="form-label">Marks Obtained</label>
+                <input type="number" step="0.01" class="form-control" id="marks_obtained" name="marks_obtained" required>
+            </div>
+            <div class="col">
+                <label for="total_marks" class="form-label">Total Marks</label>
+                <input type="number" step="0.01" class="form-control" id="total_marks" name="total_marks" required>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="remarks" class="form-label">Remarks</label>
+            <input type="text" class="form-control" id="remarks" name="remarks">
+        </div>
+        <div class="mb-3">
+            <label for="answer_script" class="form-label">Answer Script Filename (optional)</label>
+            <input type="text" class="form-control" id="answer_script" name="answer_script">
+        </div>
+        <div class="mb-3">
+            <label for="model_answer" class="form-label">Model Answer (for Auto-Eval)</label>
+            <textarea class="form-control" id="model_answer" name="model_answer"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">Submit Marks</button>
+    </form>
+    <hr>
+    <h4>Evaluated Marks</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Subject</th>
+                <th>Marks Obtained</th>
+                <th>Total Marks</th>
+                <th>Remarks</th>
+                <th>Answer Script</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for mark in marks %}
+            <tr>
+                {% set stu = students|selectattr('id','equalto', mark.student_id)|first %}
+                {% set subj = subjects|selectattr('id','equalto', mark.subject_id)|first %}
+                <td>{{ stu.name if stu else mark.student_id }}</td>
+                <td>{{ subj.name if subj else mark.subject_id }}</td>
+                <td>{{ mark.marks_obtained }}</td>
+                <td>{{ mark.total_marks }}</td>
+                <td>{{ mark.remarks }}</td>
+                <td>{{ mark.answer_script }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <hr>
+    <h4>Re-evaluation Requests</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Subject</th>
+                <th>Reason</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for req in reevaluations %}
+            {% set req_mark = marks|selectattr('id','equalto', req.mark_id)|first %}
+            {% if req_mark %}
+              {% set req_subj = subjects|selectattr('id','equalto', req_mark.subject_id)|first %}
+            {% endif %}
+            {% set req_student = students|selectattr('id','equalto', req.student_id)|first %}
+            <tr>
+                <td>{{ req_student.name if req_student else req.student_id }}</td>
+                <td>{{ req_subj.name if req_mark and req_subj else (req_mark.subject_id if req_mark else 'N/A') }}</td>
+                <td>{{ req.reason }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('faculty.update_reevaluation', req_id=req.id) }}" class="d-flex flex-column gap-1">
+                    <div>Status: <strong>{{ req.status }}</strong></div>
+                    {% if req.status == 'pending' %}
+                      <select name="status" class="form-select form-select-sm">
+                        <option value="approved">Approve</option>
+                        <option value="rejected">Reject</option>
+                      </select>
+                      <input type="text" name="new_marks" class="form-control form-control-sm" placeholder="New Marks (optional)">
+                      <input type="text" name="new_remarks" class="form-control form-control-sm" placeholder="New Remarks (optional)">
+                      <button class="btn btn-sm btn-primary mt-1">Update</button>
+                    {% else %}
+                      <span class="text-muted">Processed</span>
+                    {% endif %}
+                  </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary mt-3">Logout</a>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-info mt-3">
+          {{ messages[0] }}
+        </div>
+      {% endif %}
+    {% endwith %}
+</div>
+</body>
+</html>

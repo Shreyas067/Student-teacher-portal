@@ -1,0 +1,16 @@
+Flask
+Flask-Login
+Flask-Migrate
+Flask-SQLAlchemy
+psycopg2-binary
+python-dotenv
+Werkzeug
+pandas
+matplotlib
+openpyxl
+reportlab
+pytesseract
+Pillow
+spacy
+scikit-learn
+# Optional: transformers for BERT-based models

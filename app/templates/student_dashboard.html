@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div class="container mt-5">
+    <h2>Welcome, {{ user.name }}</h2>
+    <p>Role: Student</p>
+    <hr>
+    <h4>Your Marks</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Marks Obtained</th>
+                <th>Total Marks</th>
+                <th>Remarks</th>
+                <th>Download Script</th>
+                <th>Re-evaluate</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for mark in marks %}
+            <tr>
+                <td>{% set subject = (mark.subject_id and subjects|selectattr('id', 'equalto', mark.subject_id)|first) %}{{ subject.name if subject else mark.subject_id }}</td>
+                <td>{{ mark.marks_obtained }}</td>
+                <td>{{ mark.total_marks }}</td>
+                <td>{{ mark.remarks }}</td>
+                <td>
+                  {% if mark.answer_script %}
+                    {% set ext = mark.answer_script.split('.')[-1]|lower %}
+                    <a href="{{ url_for('student.download_script', filename=mark.answer_script) }}" class="btn btn-sm btn-primary">Download</a>
+                  {% else %}
+                    Not available
+                  {% endif %}
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('student.re_evaluate', mark_id=mark.id) }}" class="d-flex gap-2">
+                        <input type="text" name="reason" placeholder="Reason" required class="form-control form-control-sm">
+                        <button type="submit" class="btn btn-sm btn-warning">Request</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <hr>
+    <h4>Attendance</h4>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th>Present</th>
+                <th>Total Sessions</th>
+                <th>Percentage</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in attendance_summary %}
+            <tr>
+                <td>{{ row.subject_name }}</td>
+                <td>{{ row.present }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ row.percentage }}%</td>
+            </tr>
+            {% endfor %}
+            {% if attendance_summary|length == 0 %}
+            <tr><td colspan="4" class="text-center">No attendance records yet.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+    <p><strong>Total Present:</strong> {{ attendance_count }}</p>
+    <hr>
+    <h4>Notifications</h4>
+    <ul>
+        {% for note in notifications %}
+            <li>{{ note.message }}</li>
+        {% endfor %}
+    </ul>
+    <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary mt-3">Logout</a>
+</div>
+</body>
+</html>
