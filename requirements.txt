@@ -13,4 +13,5 @@ pytesseract
 Pillow
 spacy
 scikit-learn
+pdf2image
 # Optional: transformers for BERT-based models

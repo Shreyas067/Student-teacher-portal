@@ -47,6 +47,25 @@ def download_script(filename):
         flash('File not found.')
         return redirect(url_for('student.dashboard'))
 
+@student_bp.route('/download/mark/<int:mark_id>')
+@login_required
+def download_script_mark(mark_id):
+    mark = Mark.query.get_or_404(mark_id)
+    # Ensure the current student owns this mark
+    if mark.student_id != current_user.id:
+        flash('Unauthorized access to file.')
+        return redirect(url_for('student.dashboard'))
+    filename = mark.answer_script
+    if not filename:
+        flash('No file associated with this record.')
+        return redirect(url_for('student.dashboard'))
+    upload_folder = current_app.config['UPLOAD_FOLDER']
+    file_path = os.path.join(upload_folder, filename)
+    if not os.path.exists(file_path):
+        flash('File not found on server.')
+        return redirect(url_for('student.dashboard'))
+    return send_from_directory(upload_folder, filename, as_attachment=True)
+
 @student_bp.route('/re_evaluate/<int:mark_id>', methods=['POST'])
 @login_required
 def re_evaluate(mark_id):

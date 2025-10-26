@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_required, current_user
-from app.models import User, Mark, Subject, Attendance
+from app.models import User, Mark, Subject, Attendance, ReEvaluationRequest, OCRResult
 from app import db
 
 hod_bp = Blueprint('hod', __name__, url_prefix='/hod')
@@ -99,6 +99,8 @@ def bulk_delete():
             deleted += 1
     elif entity == 'marks':
         for m in Mark.query.filter(Mark.id.in_(ids_int)).all():
+            ReEvaluationRequest.query.filter_by(mark_id=m.id).delete(synchronize_session=False)
+            OCRResult.query.filter_by(mark_id=m.id).delete(synchronize_session=False)
             db.session.delete(m)
             deleted += 1
     elif entity == 'attendance':

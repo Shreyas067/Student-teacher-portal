@@ -10,6 +10,7 @@ class User(UserMixin, db.Model):
     roll_number = db.Column(db.String(32))
     department = db.Column(db.String(64))
     is_active = db.Column(db.Boolean, default=True)
+    employee_id = db.Column(db.String(64), unique=True, nullable=True)  # for faculty login
 
 class Subject(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -34,7 +35,7 @@ class Notification(db.Model):
 
 class ReEvaluationRequest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    mark_id = db.Column(db.Integer, db.ForeignKey('mark.id'))
+    mark_id = db.Column(db.Integer, db.ForeignKey('mark.id', ondelete='CASCADE'))
     student_id = db.Column(db.Integer, db.ForeignKey('user.id'))
     status = db.Column(db.String(32), default='pending')
     reason = db.Column(db.String(256))
@@ -48,9 +49,12 @@ class Attendance(db.Model):
 
 class OCRResult(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    mark_id = db.Column(db.Integer, db.ForeignKey('mark.id'))
+    mark_id = db.Column(db.Integer, db.ForeignKey('mark.id', ondelete='CASCADE'))
     extracted_text = db.Column(db.Text)
     processed = db.Column(db.Boolean, default=False)
     auto_score = db.Column(db.Float)
     feedback = db.Column(db.Text)
+    is_model = db.Column(db.Boolean, default=False)
+    original_filename = db.Column(db.String(255))
+    mark = db.relationship('Mark', backref='ocr_results', passive_deletes=True)
 

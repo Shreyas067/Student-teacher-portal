@@ -31,8 +31,8 @@
                 <td>{{ mark.remarks }}</td>
                 <td>
                   {% if mark.answer_script %}
-                    {% set ext = mark.answer_script.split('.')[-1]|lower %}
-                    <a href="{{ url_for('student.download_script', filename=mark.answer_script) }}" class="btn btn-sm btn-primary">Download</a>
+                    {% set file_path = (mark.answer_script) %}
+                    <a href="{{ url_for('student.download_script_mark', mark_id=mark.id) }}" class="btn btn-sm btn-primary">Download</a>
                   {% else %}
                     Not available
                   {% endif %}

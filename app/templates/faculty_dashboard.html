@@ -13,8 +13,13 @@
     <h4>Upload Answer Script & Mark Attendance</h4>
     <form method="POST" action="{{ url_for('faculty.upload') }}" enctype="multipart/form-data" class="mb-4">
         <div class="mb-3">
-            <label for="answer_script" class="form-label">Select File</label>
-            <input type="file" class="form-control" id="answer_script" name="answer_script" required>
+            <label for="answer_script" class="form-label">Student Answer Script (PDF/Image)</label>
+            <input type="file" class="form-control" id="answer_script" name="answer_script">
+        </div>
+        <div class="mb-3">
+            <label for="model_answer_file" class="form-label">Model Answer File (PDF/Image)</label>
+            <input type="file" class="form-control" id="model_answer_file" name="model_answer_file">
+            <small class="text-muted">Upload once; reused for auto-evaluation.</small>
         </div>
         <div class="row mb-3">
             <div class="col">
@@ -40,7 +45,7 @@
                 <input type="checkbox" class="form-check-input" id="present" name="present">
             </div>
         </div>
-        <button type="submit" class="btn btn-primary">Upload & Mark Attendance</button>
+        <button type="submit" class="btn btn-primary">Upload Files & Mark Attendance</button>
     </form>
     <hr>
     <h4>Enter Marks & Remarks (with Auto-Eval)</h4>
@@ -67,8 +72,9 @@
         </div>
         <div class="row mb-3">
             <div class="col">
-                <label for="marks_obtained" class="form-label">Marks Obtained</label>
-                <input type="number" step="0.01" class="form-control" id="marks_obtained" name="marks_obtained" required>
+                <label for="marks_obtained" class="form-label">Marks Obtained (leave blank for auto)</label>
+                <input type="number" step="0.01" class="form-control" id="marks_obtained" name="marks_obtained" placeholder="Auto if blank">
+                <small class="text-muted">Leave blank to let auto-eval assign marks from model answer.</small>
             </div>
             <div class="col">
                 <label for="total_marks" class="form-label">Total Marks</label>
@@ -80,13 +86,10 @@
             <input type="text" class="form-control" id="remarks" name="remarks">
         </div>
         <div class="mb-3">
-            <label for="answer_script" class="form-label">Answer Script Filename (optional)</label>
+            <label for="answer_script" class="form-label">Answer Script Filename (optional override)</label>
             <input type="text" class="form-control" id="answer_script" name="answer_script">
         </div>
-        <div class="mb-3">
-            <label for="model_answer" class="form-label">Model Answer (for Auto-Eval)</label>
-            <textarea class="form-control" id="model_answer" name="model_answer"></textarea>
-        </div>
+        <!-- Removed model_answer textarea; now using uploaded model file OCR -->
         <button type="submit" class="btn btn-success">Submit Marks</button>
     </form>
     <hr>
@@ -99,7 +102,8 @@
                 <th>Marks Obtained</th>
                 <th>Total Marks</th>
                 <th>Remarks</th>
-                <th>Answer Script</th>
+                <th>Answer Script & OCR</th>
+                <th>Model Answer OCR</th>
             </tr>
         </thead>
         <tbody>
@@ -112,7 +116,29 @@
                 <td>{{ mark.marks_obtained }}</td>
                 <td>{{ mark.total_marks }}</td>
                 <td>{{ mark.remarks }}</td>
-                <td>{{ mark.answer_script }}</td>
+                <td>
+                  {{ mark.answer_script }}
+                  {% if ocr_results.get(mark.id) %}
+                    <details class="mt-1">
+                      <summary class="small text-muted">Student OCR & Auto-Eval</summary>
+                      <div style="max-height:150px; overflow:auto; font-size:12px; white-space:pre-wrap;">{{ ocr_results.get(mark.id).extracted_text }}</div>
+                      {% if ocr_results.get(mark.id).auto_score is not none %}
+                        <div class="small">Auto-score: {{ '%.3f'|format(ocr_results.get(mark.id).auto_score) }}</div>
+                      {% endif %}
+                    </details>
+                  {% endif %}
+                </td>
+                <td>
+                  {% set model_entry = model_subject_map.get(mark.subject_id) %}
+                  {% if model_entry %}
+                    <details class="mt-1">
+                      <summary class="small text-muted">Model OCR ({{ model_entry.original_filename }})</summary>
+                      <div style="max-height:150px; overflow:auto; font-size:12px; white-space:pre-wrap;">{{ model_entry.extracted_text }}</div>
+                    </details>
+                  {% else %}
+                    <span class="text-muted">No model uploaded</span>
+                  {% endif %}
+                </td>
             </tr>
             {% endfor %}
         </tbody>

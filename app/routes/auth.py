@@ -3,6 +3,7 @@ from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import check_password_hash, generate_password_hash
 from app.models import User
 from app import db, login_manager
+from sqlalchemy import or_  # type: ignore
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -14,9 +15,10 @@ def load_user(user_id):
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form['username']
+        identifier = request.form['username']
         password = request.form['password']
-        user = User.query.filter_by(username=username).first()
+        # Allow faculty to login with employee_id or username; for others username
+        user = User.query.filter(or_(User.username == identifier, User.employee_id == identifier)).first()
         if user and check_password_hash(user.password_hash, password) and user.is_active:
             login_user(user)
             if user.role == 'student':
@@ -38,6 +40,7 @@ def register():
         name = request.form['name']
         roll_number = request.form.get('roll_number')
         department = request.form.get('department')
+        employee_id = request.form.get('employee_id')
         if User.query.filter_by(username=username).first():
             flash('Username already exists')
             return redirect(url_for('auth.register'))
@@ -47,7 +50,8 @@ def register():
             role=role,
             name=name,
             roll_number=roll_number,
-            department=department
+            department=department,
+            employee_id=employee_id
         )
         db.session.add(user)
         db.session.commit()
